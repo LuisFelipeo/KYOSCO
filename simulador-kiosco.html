@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KIOSCO·MAT — Simulador de Geometría Analítica</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f4ee;--card:#fff;--ink:#1d2b2a;--mut:#6a7776;--ac:#153e3b;--ac2:#c8793a;--line:#dcd8cc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a19;--card:#182524;--ink:#eaf0ee;--mut:#9bb0ad;--ac:#6fc7bd;--ac2:#e8a066;--line:#2b3d3b}}
+:root[data-theme="dark"]{--bg:#101a19;--card:#182524;--ink:#eaf0ee;--mut:#9bb0ad;--ac:#6fc7bd;--ac2:#e8a066;--line:#2b3d3b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+.w{max-width:960px;margin:0 auto;padding:18px 14px 40px}
+h1{font-family:Georgia,serif;font-size:1.7rem;margin:.2rem 0}
+h1 em{color:var(--ac2)}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 16px}
+.g{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.g{grid-template-columns:300px 1fr}}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.c h2{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+label{display:flex;justify-content:space-between;font-size:.88rem;margin-top:10px}
+label b{color:var(--ac)}
+input[type=range]{width:100%;accent-color:var(--ac2)}
+input[type=number]{width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+svg{width:100%;height:auto;display:block}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.k div{background:var(--bg);border-radius:10px;padding:9px}
+.k small{display:block;color:var(--mut);font-size:.72rem}
+.k strong{font-size:1.02rem}
+.eq{font-family:Georgia,serif;font-style:italic;background:var(--bg);border-left:3px solid var(--ac2);padding:8px 10px;margin:8px 0;border-radius:6px;font-size:.95rem;overflow-x:auto}
+.eq span{display:block;font-style:normal;font-family:system-ui,sans-serif;font-size:.74rem;color:var(--mut)}
+button{background:var(--ac);color:var(--bg);border:0;border-radius:8px;padding:8px 12px;cursor:pointer;margin-top:12px}
+.ax{stroke:var(--line);stroke-width:1}.cu{fill:none;stroke:var(--ac);stroke-width:2.5}
+.pt{fill:var(--ac2)}.tx{fill:var(--mut);font-size:11px;font-family:system-ui}
+</style></head><body><div class="w">
+<h1>KIOSCO<em>·MAT</em></h1>
+<p class="sub">Simulador de Álgebra y Geometría Analítica: planta circular (circunferencia) y cubierta parabólica.</p>
+<div class="g">
+<div class="c"><h2>Parámetros</h2>
+<label>Radio r <b id="vr"></b></label><input id="r" type="range" min="2" max="12" step="0.5" value="5">
+<label>Altura de cubierta h <b id="vh"></b></label><input id="h" type="range" min="1" max="8" step="0.25" value="3">
+<label>Número de pétalos n <b id="vn"></b></label><input id="n" type="range" min="3" max="16" step="1" value="8">
+<label>Valor cubierta ($/m²)</label><input id="p" type="number" value="180000">
+<label>Costos fijos ($)</label><input id="f" type="number" value="5000000">
+<button id="ej">Cargar ejemplo ↺</button>
+</div>
+<div class="c"><h2>Planta · circunferencia</h2><svg id="pl" viewBox="-130 -130 260 260"></svg>
+<h2 style="margin-top:14px">Alzado · parábola</h2><svg id="al" viewBox="-140 -20 280 150"></svg></div>
+</div>
+<div class="c" style="margin-top:14px"><h2>Resultados</h2>
+<div class="k" id="k"></div></div>
+<div class="c" style="margin-top:14px"><h2>Ecuaciones utilizadas</h2><div id="eq"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const f2=(x,d=2)=>x.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $$=x=>'$ '+Math.round(x).toLocaleString('es-CO');
+function calc(){
+ const r=+$('r').value,h=+$('h').value,n=+$('n').value,p=+$('p').value||0,F=+$('f').value||0;
+ $('vr').textContent=r+' m';$('vh').textContent=h+' m';$('vn').textContent=n;
+ const A=Math.PI*r*r,P=2*Math.PI*r,ang=360/n,a=h/(r*r);
+ const sec=4/3*r*h;
+ const S=Math.PI*r/(6*h*h)*(Math.pow(r*r+4*h*h,1.5)-Math.pow(r,3));
+ const C=S*p+F;
+ // planta
+ const s=110/12,R=r*s;let g='<line class="ax" x1="-125" x2="125" y1="0" y2="0"/><line class="ax" x1="0" x2="0" y1="-125" y2="125"/>';
+ for(let i=0;i<n;i++){const t1=i*2*Math.PI/n,t2=(i+1)*2*Math.PI/n,tm=(t1+t2)/2;
+  const x1=R*Math.cos(t1),y1=-R*Math.sin(t1),x2=R*Math.cos(t2),y2=-R*Math.sin(t2);
+  const cx=1.25*R*Math.cos(tm),cy=-1.25*R*Math.sin(tm);
+  g+=`<path d="M0 0 L${x1} ${y1} Q${cx} ${cy} ${x2} ${y2} Z" fill="${i%2?'var(--ac)':'var(--ac2)'}" fill-opacity=".28" stroke="var(--ac)" stroke-width="1"/>`;}
+ g+=`<circle class="cu" r="${R}"/><circle class="pt" r="3"/><text class="tx" x="${R+4}" y="-4">r = ${r} m</text><text class="tx" x="-120" y="-115">x² + y² = ${f2(r*r,1)}</text>`;
+ $('pl').innerHTML=g;
+ // alzado
+ const sx=120/12,sy=Math.min(10,100/8*1.0)*1,W=r*sx;let pts='';
+ for(let i=-40;i<=40;i++){const x=i/40*r,y=h*(1-x*x/(r*r));pts+=(i==-40?'M':'L')+(x*sx)+' '+(110-y*sy*1.1)+' ';}
+ $('al').innerHTML=`<line class="ax" x1="-135" x2="135" y1="110" y2="110"/><line class="ax" x1="0" x2="0" y1="0" y2="115"/><path class="cu" d="${pts}"/><circle class="pt" cx="0" cy="${110-h*sy*1.1}" r="3.5"/><circle class="pt" cx="${-W}" cy="110" r="3.5"/><circle class="pt" cx="${W}" cy="110" r="3.5"/><text class="tx" x="6" y="${106-h*sy*1.1}">V(0, ${h})</text><text class="tx" x="${W-30}" y="124">(${r}, 0)</text><text class="tx" x="-135" y="12">y = ${f2(-a,4)}x² + ${h}</text>`;
+ const K=[['Área de planta',f2(A)+' m²'],['Perímetro',f2(P)+' m'],['Ángulo por pétalo',f2(ang)+'°'],['Coef. parábola a',f2(a,4)],['Área sección (alzado)',f2(sec)+' m²'],['Área de cubierta',f2(S)+' m²'],['Presupuesto cubierta',$$(S*p)],['Total estimado',$$(C)]];
+ $('k').innerHTML=K.map(x=>`<div><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join('');
+ $('eq').innerHTML=[['Circunferencia (planta)','x² + y² = r²   →   A = πr²,  P = 2πr'],['Parábola (alzado)','y = h(1 − x²/r²)   →   a = h / r²'],['Área bajo la parábola','A = (4/3)·r·h'],['Ecuación lineal (presupuesto)','C = S × V + C₀'],['Ángulo central','θ = 360° / n']].map(e=>`<div class="eq">${e[1]}<span>${e[0]}</span></div>`).join('');
+}
+['r','h','n','p','f'].forEach(i=>$(i).addEventListener('input',calc));
+$('ej').onclick=()=>{$('r').value=6;$('h').value=3.5;$('n').value=10;$('p').value=200000;$('f').value=8000000;calc()};
+calc();
+</script></body></html>
